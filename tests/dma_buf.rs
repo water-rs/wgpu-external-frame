@@ -436,7 +436,7 @@ impl Gpu {
         let submission = self.queue.submit([encoder.finish()]);
         self.device
             .poll(wgpu::PollType::Wait {
-                submission_index: Some(submission),
+                submission_index: submission,
                 timeout: None,
             })
             .expect("waiting for the GPU failed");
@@ -682,7 +682,7 @@ fn copy_into_orders_the_copy_before_caller_commands_on(
     );
     gpu.device
         .poll(wgpu::PollType::Wait {
-            submission_index: Some(submission),
+            submission_index: submission,
             timeout: None,
         })
         .expect("the DMA-BUF copy failed");

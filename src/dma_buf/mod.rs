@@ -174,7 +174,7 @@ impl DmaBufImporter {
             Backend::Vulkan => {
                 self.device
                     .poll(wgpu::PollType::Wait {
-                        submission_index: Some(submission),
+                        submission_index: submission,
                         timeout: None,
                     })
                     .expect("the Vulkan DMA-BUF copy failed");
