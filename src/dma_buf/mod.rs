@@ -157,6 +157,7 @@ impl DmaBufImporter {
             format: frame.format.texture_format(),
             usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let import = self.copy_into(&mut frame, &destination);
         // `command_buffers` carries the copy on Vulkan and is empty on GLES,

@@ -291,19 +291,25 @@ fn sample(device: &wgpu::Device, queue: &wgpu::Queue, texture: &wgpu::Texture) -
         .recv()
         .expect("the map callback never ran")
         .expect("mapping the readback buffer failed");
-    let mapped = readback
-        .slice(..)
-        .get_mapped_range()
-        .expect("the readback buffer is mapped");
-    let (texels, rest) = mapped.as_chunks::<16>();
-    assert!(rest.is_empty(), "the readback holds whole texels");
+    let texels = {
+        let mapped = readback
+            .slice(..)
+            .get_mapped_range()
+            .expect("the readback buffer is mapped");
+        let (texels, rest) = mapped.as_chunks::<16>();
+        assert!(rest.is_empty(), "the readback holds whole texels");
+        let texels = texels
+            .iter()
+            .map(|texel| {
+                let (channels, _) = texel.as_chunks::<4>();
+                std::array::from_fn(|channel| f32::from_le_bytes(channels[channel]))
+            })
+            .collect();
+        drop(mapped);
+        texels
+    };
+    readback.unmap();
     texels
-        .iter()
-        .map(|texel| {
-            let (channels, _) = texel.as_chunks::<4>();
-            std::array::from_fn(|channel| f32::from_le_bytes(channels[channel]))
-        })
-        .collect()
 }
 
 /// Asserts that `texture` reads back as what [`fill`] wrote, where sampled

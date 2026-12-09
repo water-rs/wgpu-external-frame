@@ -78,14 +78,16 @@ pub(super) fn import(
     drop(hal_device);
     // SAFETY: `hal_texture` was created on this device from a hal
     // descriptor that matches this one, and its memory holds the
-    // producer's contents, so it counts as initialized. It is declared to
-    // start in `RESOURCE`, which is the state the acquire barrier submitted
-    // below leaves it in before any later submission can use it.
+    // producer's contents, so it is adopted as already initialized
+    // (`cleared: true`). It is declared to start in `RESOURCE`, which is the
+    // state the acquire barrier submitted below leaves it in before any later
+    // submission can use it.
     let texture = unsafe {
         device.create_texture_from_hal::<wgpu::hal::api::Vulkan>(
             hal_texture,
             &layout.descriptor(),
             wgpu::TextureUses::RESOURCE,
+            true,
         )
     };
     let acquire = super::record_raw(
@@ -185,6 +187,7 @@ impl TextureLayout {
             format: self.format,
             usage,
             memory_flags: wgpu::hal::MemoryFlags::empty(),
+            texture_binding_view_dimension: None,
             view_formats: Vec::new(),
         }
     }
@@ -199,6 +202,7 @@ impl TextureLayout {
             format: self.format,
             usage: self.usage,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         }
     }
 }

@@ -568,6 +568,7 @@ fn import_plane(
         format: plane.format,
         usage: wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     };
     let hal_texture = objc2::rc::autoreleasepool(|_| {
         // SAFETY: the handle is only borrowed to read the raw `MTLDevice`, and it is
@@ -622,13 +623,14 @@ fn import_plane(
     });
     // SAFETY: `hal_texture` was built for this device with `descriptor`'s format and
     // size, and is moved into the wgpu texture that now owns it. The surface's
-    // contents are live, and `COPY_SRC` is one of the texture's usages, so it is a
-    // state the texture may start its first barrier in.
+    // contents are live (`cleared: true`), and `COPY_SRC` is one of the texture's
+    // usages, so it is a state the texture may start its first barrier in.
     unsafe {
         device.create_texture_from_hal::<wgpu::hal::api::Metal>(
             hal_texture,
             &descriptor,
             wgpu::TextureUses::COPY_SRC,
+            true,
         )
     }
 }

@@ -277,6 +277,7 @@ impl PlaneTexture {
                 | wgpu::TextureUses::COPY_SRC
                 | wgpu::TextureUses::COLOR_TARGET,
             memory_flags: wgpu::hal::MemoryFlags::empty(),
+            texture_binding_view_dimension: None,
             view_formats: Vec::new(),
         };
         // SAFETY: the descriptor names a single-level 2D texture of a format
@@ -299,11 +300,12 @@ impl PlaneTexture {
     /// Hands the texture to `wgpu`, which owns it from then on.
     fn into_wgpu(self, device: &wgpu::Device) -> wgpu::Texture {
         // SAFETY: the hal texture was created on this device's hal device from
-        // a descriptor that matches this one, usage for usage. It counts as
-        // initialized because the conversion, submitted before any use `wgpu`
-        // records, writes every texel; its render passes leave it in
-        // `SHADER_READ_ONLY_OPTIMAL`, made visible to the shader stages, which
-        // is what `wgpu` assumes of the declared `RESOURCE` state.
+        // a descriptor that matches this one, usage for usage. It is adopted as
+        // already initialized (`cleared: true`) because the conversion,
+        // submitted before any use `wgpu` records, writes every texel; its
+        // render passes leave it in `SHADER_READ_ONLY_OPTIMAL`, made visible to
+        // the shader stages, which is what `wgpu` assumes of the declared
+        // `RESOURCE` state.
         unsafe {
             device.create_texture_from_hal::<wgpu::hal::api::Vulkan>(
                 self.texture,
@@ -316,8 +318,10 @@ impl PlaneTexture {
                     format: self.format,
                     usage: Self::USAGE,
                     view_formats: &[],
+                    texture_binding_view_dimension: None,
                 },
                 wgpu::TextureUses::RESOURCE,
+                true,
             )
         }
     }
