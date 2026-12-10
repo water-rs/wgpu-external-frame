@@ -45,10 +45,10 @@ unsafe impl Send for ImportedVulkanImage {}
 impl ImportedVulkanImage {
     /// The imported frame as a `COPY_SRC` texture for `copy_texture_to_texture`.
     ///
-    /// `wgpu` counts textures created through `create_texture_from_hal` as
-    /// initialized, so neither this texture nor a `wgpu` copy destination is
-    /// lazily cleared around the copy — recording the copy through `wgpu`
-    /// also marks the destination initialized for anything that uses it next.
+    /// Adopted through `create_texture_from_hal` with `cleared: true`, so
+    /// neither this texture nor a `wgpu` copy destination is lazily cleared
+    /// around the copy — recording the copy through `wgpu` also marks the
+    /// destination initialized for anything that uses it next.
     pub(super) const fn texture(&self) -> &wgpu::Texture {
         &self.texture
     }
@@ -183,6 +183,7 @@ const fn hal_descriptor(frame: &DmaBufFrame) -> wgpu::hal::TextureDescriptor<'st
         format: frame.format.texture_format(),
         usage: wgpu::TextureUses::COPY_SRC,
         memory_flags: wgpu::hal::MemoryFlags::empty(),
+        texture_binding_view_dimension: None,
         view_formats: Vec::new(),
     }
 }
@@ -201,6 +202,7 @@ const fn wgpu_descriptor(frame: &DmaBufFrame) -> wgpu::TextureDescriptor<'static
         format: frame.format.texture_format(),
         usage: wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     }
 }
 
@@ -274,16 +276,17 @@ pub(super) fn import_dma_buf(
     drop(hal_device);
     // SAFETY: `create_texture_from_hal` requires a hal texture created on this
     // device matching the descriptor, which `texture_from_raw` just produced.
-    // Its memory holds the producer's contents, so it counts as initialized —
-    // no `wgpu` pass will lazily clear it or the destination of a copy from
-    // it. It is declared to start in `COPY_SRC`, the state the acquire barrier
-    // submitted ahead of the copy leaves the image in, so `wgpu` records no
-    // further transition for it.
+    // Its memory holds the producer's contents, so it is adopted as already
+    // initialized (`cleared: true`) — no `wgpu` pass will lazily clear it or
+    // the destination of a copy from it. It is declared to start in `COPY_SRC`,
+    // the state the acquire barrier submitted ahead of the copy leaves the
+    // image in, so `wgpu` records no further transition for it.
     let texture = unsafe {
         device.create_texture_from_hal::<wgpu::hal::api::Vulkan>(
             hal_texture,
             &wgpu_descriptor(frame),
             wgpu::TextureUses::COPY_SRC,
+            true,
         )
     };
     ImportedVulkanImage {

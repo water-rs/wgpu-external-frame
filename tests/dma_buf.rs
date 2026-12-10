@@ -436,7 +436,7 @@ impl Gpu {
         let submission = self.queue.submit([encoder.finish()]);
         self.device
             .poll(wgpu::PollType::Wait {
-                submission_index: Some(submission),
+                submission_index: submission,
                 timeout: None,
             })
             .expect("waiting for the GPU failed");
@@ -661,6 +661,7 @@ fn copy_into_orders_the_copy_before_caller_commands_on(
         format: wgpu::TextureFormat::Rgba8Unorm,
         usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     let mut frame = buffer.frame(Box::new(RecordingLease(events)));
     let mut import = gpu.importer.copy_into(&mut frame, &destination);
@@ -681,7 +682,7 @@ fn copy_into_orders_the_copy_before_caller_commands_on(
     );
     gpu.device
         .poll(wgpu::PollType::Wait {
-            submission_index: Some(submission),
+            submission_index: submission,
             timeout: None,
         })
         .expect("the DMA-BUF copy failed");

@@ -126,6 +126,7 @@ impl SharedHandleFrame {
             format: self.format,
             usage: wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         };
         // SAFETY: `Device::as_hal` requires the named backend to be the
         // device's real one and that the exposed device is not used to
@@ -168,17 +169,20 @@ impl SharedHandleFrame {
                 descriptor.size,
                 1,
                 1,
+                None,
             )
         };
         // SAFETY: `hal_texture` was built for this device with `descriptor`'s
         // format and size, and is moved into the wgpu texture that now owns it.
-        // The resource's contents are live and the texture's only usage is
-        // `COPY_SRC`, which is the state the first barrier is told it starts in.
+        // The resource's contents are live (`cleared: true`) and the texture's
+        // only usage is `COPY_SRC`, which is the state the first barrier is
+        // told it starts in.
         unsafe {
             device.create_texture_from_hal::<wgpu::hal::api::Dx12>(
                 hal_texture,
                 &descriptor,
                 wgpu::TextureUses::COPY_SRC,
+                true,
             )
         }
     }
