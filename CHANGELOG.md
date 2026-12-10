@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0](https://github.com/water-rs/wgpu-external-frame/compare/v0.4.1...v0.5.0) - 2026-12-10
+
+### Added
+
+- [**breaking**] upgrade wgpu to 31.0.1 and glow to 0.18
+
+### Fixed
+
+- *(dma_buf)* adapt to Queue::submit returning Option<SubmissionIndex>
+
 ## [0.4.1](https://github.com/water-rs/wgpu-external-frame/compare/v0.4.0...v0.4.1) - 2026-12-04
 
 ### Fixed
